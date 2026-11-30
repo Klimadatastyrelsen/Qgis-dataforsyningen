@@ -31,6 +31,18 @@ The key travels as the `?token=` query parameter. It cannot be sent as a Bearer 
 gateway treats a Bearer as a signed JWT access token and never falls back to key
 introspection, so a key sent that way is always refused.
 
+The published catalogue does not put it there. All 106 of its gateway layers carry
+`http-header:token={{df_token}}`, a QGIS provider setting that sends the key as a `token`
+request header - which the old gateway read and the new one cannot see, so every one of
+those layers failed with "Download of capabilities failed: Unauthorized". The plugin
+therefore drops that setting and appends the key to the layer url instead. Inside a QGIS
+datasource uri `&` separates pairs, so where the url already has a query the separator
+stays percent encoded.
+
+That rewrite belongs in the catalogue, not here. Delete `move_token_to_query` once the
+published file carries `?token={{df_token}}` in the url, the way it already does for the
+Datafordeler apikey on the same layers.
+
 ## Also fixed
 
 - Credentials are no longer written to the cached catalogue. The cache holds the raw file

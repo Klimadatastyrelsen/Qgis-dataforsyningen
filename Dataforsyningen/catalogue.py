@@ -16,14 +16,36 @@ MAX_AGE_SECONDS = 12 * 60 * 60
 # the published catalogue has one live Datafordeler key baked in instead of the placeholder
 _LITERAL_APIKEY = re.compile(r"(?i)(apikey=)[A-Za-z0-9_\-]{32,}")
 
+# raw xml, so the uri pair separator reads as &amp; here
+_HEADER_TOKEN = re.compile(r"(&amp;)?http-header:token=\{\{df_token\}\}")
+_GATEWAY_URL = re.compile(r"url=(https://api\.dataforsyningen\.dk/[^&\"\'<\s]*)")
+
 
 def log_message(message):
     QgsMessageLog.logMessage(message, "Dataforsyningen plugin")
 
 
+def _url_with_token(match):
+    url = match.group(1)
+    # & separates pairs in a qgis uri, so a second query parameter stays percent encoded
+    if "?" in url:
+        return "url=" + url + "%26token%3D{{df_token}}"
+    return "url=" + url + "?token={{df_token}}"
+
+
+def move_token_to_query(text):
+    """Carries the key in the url instead of a token request header.
+
+    The catalogue sends it as an http-header, which the gateway cannot see: it weighs a
+    token query parameter or an Authorization bearer and nothing else.
+    """
+    return _GATEWAY_URL.sub(_url_with_token, _HEADER_TOKEN.sub("", text))
+
+
 def apply_credentials(text, token, apikey):
     # never let a user ride on a key baked into the catalogue: fold it back to the placeholder
     text = _LITERAL_APIKEY.sub(r"\1{{datafordeler_apikey}}", text)
+    text = move_token_to_query(text)
     return text.replace("{{df_token}}", token).replace(
         "{{datafordeler_apikey}}", apikey
     )

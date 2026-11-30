@@ -8,7 +8,10 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from Dataforsyningen.access import Gateway  # noqa: E402
-from Dataforsyningen.catalogue import apply_credentials  # noqa: E402
+from Dataforsyningen.catalogue import (  # noqa: E402
+    apply_credentials,
+    move_token_to_query,
+)
 from Dataforsyningen.qlr import Catalogue, normalize_path, source_url  # noqa: E402
 
 WMS_SOURCE = (
@@ -108,6 +111,32 @@ class TestCredentials(unittest.TestCase):
             apply_credentials(baked, "K", "A"),
             "url=https://wfs.datafordeler.dk/MAT?apikey=A",
         )
+
+
+class TestTokenInTheUrl(unittest.TestCase):
+    def test_moves_the_header_token_onto_a_url_without_a_query(self):
+        source = (
+            "format=image/png&amp;http-header:token={{df_token}}&amp;"
+            "url=https://api.dataforsyningen.dk/wms/forvaltning2"
+        )
+        self.assertEqual(
+            move_token_to_query(source),
+            "format=image/png&amp;url=https://api.dataforsyningen.dk"
+            "/wms/forvaltning2?token={{df_token}}",
+        )
+
+    def test_keeps_an_existing_query_by_encoding_the_separator(self):
+        source = (
+            "type=xyz&amp;http-header:token={{df_token}}&amp;"
+            "url=https://api.dataforsyningen.dk/rest/vt/v1.0?f%3Dmvt"
+        )
+        self.assertTrue(
+            move_token_to_query(source).endswith("?f%3Dmvt%26token%3D{{df_token}}")
+        )
+
+    def test_leaves_datafordeler_urls_alone(self):
+        source = "url=https://wms.datafordeler.dk/X?apikey={{datafordeler_apikey}}"
+        self.assertEqual(move_token_to_query(source), source)
 
 
 class TestCatalogue(unittest.TestCase):
