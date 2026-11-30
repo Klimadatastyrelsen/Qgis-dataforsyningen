@@ -104,7 +104,6 @@ class LoadTask(QgsTask):
         if self.catalogue is not None and token:
             self.access = Gateway(
                 self.settings.value("gateway_url"),
-                self.settings.value("auth_url"),
                 token,
                 self.feedback,
             ).resolve(self.gateway_paths())

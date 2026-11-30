@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from Dataforsyningen.access import reaches  # noqa: E402
+from Dataforsyningen.access import Gateway  # noqa: E402
 from Dataforsyningen.catalogue import apply_credentials  # noqa: E402
 from Dataforsyningen.qlr import Catalogue, normalize_path, source_url  # noqa: E402
 
@@ -69,13 +69,32 @@ class TestPaths(unittest.TestCase):
         )
 
 
-class TestReaches(unittest.TestCase):
-    def test_exact_and_child_paths(self):
-        self.assertTrue(reaches("wms/example", ["wms/example"]))
-        self.assertTrue(reaches("wms/example/tile", ["wms/example"]))
+class TestResolve(unittest.TestCase):
+    def resolve(self, answers):
+        gateway = Gateway("https://gw.example.dk", "key")
+        gateway.probe = lambda path: answers[path]
+        return gateway.resolve(answers.keys())
 
-    def test_not_a_sibling_with_the_same_prefix(self):
-        self.assertFalse(reaches("wms/example2", ["wms/example"]))
+    def test_a_granted_path_is_reachable(self):
+        access = self.resolve({"wms/open": 200, "wms/broken_request": 400})
+        self.assertEqual(access.reachable, {"wms/open", "wms/broken_request"})
+        self.assertFalse(access.rejected)
+
+    def test_403_hides_the_path_without_refusing_the_key(self):
+        access = self.resolve({"wms/open": 200, "wms/hidden": 403})
+        self.assertEqual(access.reachable, {"wms/open"})
+        self.assertFalse(access.rejected)
+        self.assertFalse(access.allows("wms/hidden"))
+
+    def test_401_refuses_the_key_and_hides_everything(self):
+        access = self.resolve({"wms/open": 401, "wms/hidden": 401})
+        self.assertTrue(access.rejected)
+        self.assertFalse(access.allows("wms/open"))
+
+    def test_no_answer_leaves_the_path_shown(self):
+        access = self.resolve({"wms/open": None})
+        self.assertEqual(access.unknown, {"wms/open"})
+        self.assertTrue(access.allows("wms/open"))
 
 
 class TestCredentials(unittest.TestCase):

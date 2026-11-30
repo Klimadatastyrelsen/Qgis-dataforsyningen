@@ -27,8 +27,8 @@ about=See english version below.
     Contact: support@kds.dk
 
 changelog:
-    1.0.0: rewritten for KDS Auth keys. The menu is now built from the public service
-    list and what the key reaches, instead of the retired Brugerstyring
+    1.0.0: rewritten for KDS Auth keys. The menu now shows the services the key
+    actually reaches, asked of the gateway, instead of the retired Brugerstyring
     userpermissions endpoint. Credentials are no longer written to the catalogue cache.
 
 tags=Dataforsyningen, Klimadatastyrelsen, KDS, Datafordeleren, Danish, dansk, Danmark, Denmark, WMS, WMTS, WFS, WCS, Open Data, INSPIRE, Vector Tiles

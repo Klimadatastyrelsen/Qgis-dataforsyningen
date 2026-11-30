@@ -17,12 +17,15 @@ menu came up empty.
 
 KDS Auth has no endpoint a desktop client may call to list its own key's grants -
 `POST /api/keys/introspect` needs confidential client credentials, which cannot live in a
-plugin. The menu is therefore built from two things that are available:
+plugin. So the menu asks the gateway itself: one request per service path in the catalogue,
+six as it stands. The gateway answers 403 for a path the key does not reach and 401 for a
+key it refuses, which is all the menu needs.
 
-- `GET auth.dataforsyningen.dk/api/webservices/public`, the open list of public service paths.
-- a request to the gateway for each catalogue path outside that list. The gateway answers
-  403 for a path the key does not reach and 401 for a key it refuses, so one request per
-  hidden service settles it. The current catalogue has three.
+The open `GET auth.dataforsyningen.dk/api/webservices/public` list is deliberately not
+used. The gateway weighs that list for a bearer access token only; an api key is held to
+its own grants alone (`adaptor/src/authorize.ts`, where `publicIndex` is read inside
+`authorizeJwt` and nowhere else). A key whose products do not include a public service is
+refused it, so trusting the list would show layers that then fail.
 
 The key travels as the `?token=` query parameter. It cannot be sent as a Bearer token: the
 gateway treats a Bearer as a signed JWT access token and never falls back to key

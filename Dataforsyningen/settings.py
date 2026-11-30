@@ -16,7 +16,6 @@ DEFAULTS = {
     "catalogue_url": "https://qgisplugin.dataforsyningen.dk"
     "/qgis_plugin_dataforsyningen_datafordeler_udentoken.qlr",
     "gateway_url": "https://api.dataforsyningen.dk",
-    "auth_url": "https://auth.dataforsyningen.dk",
 }
 
 KEYS_URL = "https://auth.dataforsyningen.dk/manage/keys"
