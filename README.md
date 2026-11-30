@@ -49,8 +49,8 @@ Datafordeler apikey on the same layers.
   and the key is substituted in memory on each load.
 - The catalogue cache lives in the QGIS profile instead of the plugin install directory,
   which may be read-only.
-- A live Datafordeler key baked into the published catalogue is folded back to the
-  placeholder, so nobody rides on someone else's key.
+- The Datafordeler apikey always comes from the user's own settings, whatever the
+  published catalogue carries in its place.
 - Loading runs in a `QgsTask`, so a slow gateway no longer freezes the QGIS window.
 - Broken catalogue XML is detected. `QDomDocument.setContent` returns a tuple under PyQt,
   and the old truthiness check silently accepted a truncated file.
