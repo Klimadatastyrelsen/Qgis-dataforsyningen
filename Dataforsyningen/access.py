@@ -13,14 +13,14 @@ UNAUTHORIZED = 401
 FORBIDDEN = 403
 
 
-def http_get(url):
+def http_get(url, feedback=None):
     """Returns (http status or None, body bytes)."""
     request = QNetworkRequest(QUrl(url))
     # gateway gzip carries a wrong crc32 isize footer, which makes the reply fail hard
     request.setRawHeader(b"Accept-Encoding", b"identity")
     fetcher = QgsBlockingNetworkRequest()
     # a 401 arrives as ServerExceptionError, so the status attribute decides, not the error code
-    fetcher.get(request, True)
+    fetcher.get(request, True, feedback)
     reply = fetcher.reply()
     status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
     return status, bytes(reply.content())
@@ -53,13 +53,14 @@ class Gateway(object):
     gateway directly, which answers 403 for a path the key does not reach.
     """
 
-    def __init__(self, gateway_url, auth_url, token):
+    def __init__(self, gateway_url, auth_url, token, feedback=None):
         self.gateway_url = gateway_url.rstrip("/")
         self.auth_url = auth_url.rstrip("/")
         self.token = token
+        self.feedback = feedback
 
     def public_paths(self):
-        status, body = http_get(self.auth_url + PUBLIC_WEBSERVICES_PATH)
+        status, body = http_get(self.auth_url + PUBLIC_WEBSERVICES_PATH, self.feedback)
         if status != 200:
             return None
         try:
@@ -69,19 +70,18 @@ class Gateway(object):
 
     def probe(self, path):
         url = "{}/{}?token={}".format(self.gateway_url, path, quote(self.token))
-        status, _ = http_get(url)
+        status, _ = http_get(url, self.feedback)
         return status
 
-    def resolve(self, paths, canceled=None):
+    def resolve(self, paths):
         access = Access()
-        is_canceled = canceled or (lambda: False)
         public = self.public_paths()
         ordered = sorted(paths)
 
         if public is None:
             # nothing to lean on, so every path has to be asked of the gateway itself
             for path in ordered:
-                if is_canceled():
+                if self._canceled():
                     break
                 self._probe_into(access, path)
             return access
@@ -96,10 +96,13 @@ class Gateway(object):
         access.reachable.update(open_paths)
 
         for path in hidden:
-            if is_canceled():
+            if self._canceled():
                 break
             self._probe_into(access, path)
         return access
+
+    def _canceled(self):
+        return self.feedback is not None and self.feedback.isCanceled()
 
     def _probe_into(self, access, path):
         status = self.probe(path)

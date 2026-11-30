@@ -5,7 +5,7 @@ import re
 import time
 from urllib.parse import urlparse
 
-from qgis.core import QgsMessageLog, QgsTask
+from qgis.core import QgsFeedback, QgsMessageLog, QgsTask
 from qgis.PyQt.QtCore import pyqtSignal
 
 from .access import Access, Gateway, http_get
@@ -34,7 +34,7 @@ def cache_path(settings):
     return os.path.join(settings.cache_dir(), "catalogue-" + digest + ".qlr")
 
 
-def read_catalogue_text(settings):
+def read_catalogue_text(settings, feedback=None):
     """The raw catalogue, from cache while it is fresh, else from the network.
 
     Cached without credentials in it, so a pasted key never reaches the disk.
@@ -45,7 +45,7 @@ def read_catalogue_text(settings):
             return handle.read(), None
 
     url = settings.value("catalogue_url")
-    status, body = http_get(url)
+    status, body = http_get(url, feedback)
     if status != 200:
         log_message("Catalogue request to {} answered {}".format(url, status))
         if os.path.exists(path):
@@ -75,16 +75,22 @@ class LoadTask(QgsTask):
     def __init__(self, settings):
         super(LoadTask, self).__init__("Loading the Dataforsyningen catalogue")
         self.settings = settings
+        # carries cancellation into the blocking requests, so a quit does not wait on them
+        self.feedback = QgsFeedback()
         self.catalogue = None
         self.local_catalogue = None
         self.access = Access()
         self.catalogue_error = None
 
+    def cancel(self):
+        self.feedback.cancel()
+        super(LoadTask, self).cancel()
+
     def run(self):
         token = self.settings.value("dataforsyningen_token")
         apikey = self.settings.value("datafordeler_apikey")
 
-        text, self.catalogue_error = read_catalogue_text(self.settings)
+        text, self.catalogue_error = read_catalogue_text(self.settings, self.feedback)
         if text is not None:
             self.catalogue = Catalogue(apply_credentials(text, token, apikey))
 
@@ -100,7 +106,8 @@ class LoadTask(QgsTask):
                 self.settings.value("gateway_url"),
                 self.settings.value("auth_url"),
                 token,
-            ).resolve(self.gateway_paths(), self.isCanceled)
+                self.feedback,
+            ).resolve(self.gateway_paths())
         return not self.isCanceled()
 
     def gateway_paths(self):
