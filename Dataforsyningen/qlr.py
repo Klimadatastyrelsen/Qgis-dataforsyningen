@@ -9,7 +9,7 @@ _QUOTED_URL = re.compile(r"url='([^']+)'")
 
 
 def normalize_path(url):
-    """Stien gatewayen giver adgang på: uden vært, query, skabelonhale og skråstreger."""
+    """Stien gatewayen giver adgang på: uden vært, query, hale og skråstreger."""
     path = urlparse(url).path
     # en tile-skabelons {z}/{y}/{x}-hale er ikke del af nogen adgang
     return path.split("{")[0].strip("/").lower()
