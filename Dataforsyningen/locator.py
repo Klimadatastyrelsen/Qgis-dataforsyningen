@@ -3,11 +3,11 @@ from qgis.core import QgsLocatorFilter, QgsLocatorResult
 
 
 class LayerLocatorFilter(QgsLocatorFilter):
-    """Finds catalogue layers from the QGIS locator bar."""
+    """Finder katalogets lag fra qgis' søgefelt."""
 
     def __init__(self, entries=None):
         super(LayerLocatorFilter, self).__init__()
-        # clones share the list, so a reload is visible to every clone at once
+        # kloner deler listen, så en genindlæsning ses af alle på én gang
         self.entries = [] if entries is None else entries
 
     def set_entries(self, entries):

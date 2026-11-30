@@ -13,10 +13,10 @@ from .qlr import Catalogue
 
 MAX_AGE_SECONDS = 12 * 60 * 60
 
-# the published catalogue has one live Datafordeler key baked in instead of the placeholder
+# kataloget har en levende datafordeler-nøgle bagt ind i stedet for pladsholderen
 _LITERAL_APIKEY = re.compile(r"(?i)(apikey=)[A-Za-z0-9_\-]{32,}")
 
-# raw xml, so the uri pair separator reads as &amp; here
+# rå xml, så uri-adskilleren staves &amp; her
 _HEADER_TOKEN = re.compile(r"(&amp;)?http-header:token=\{\{df_token\}\}")
 _GATEWAY_URL = re.compile(r"url=(https://api\.dataforsyningen\.dk/[^&\"\'<\s]*)")
 
@@ -27,23 +27,19 @@ def log_message(message):
 
 def _url_with_token(match):
     url = match.group(1)
-    # & separates pairs in a qgis uri, so a second query parameter stays percent encoded
+    # & adskiller par i en qgis-uri, så næste query-parameter skal procentkodes
     if "?" in url:
         return "url=" + url + "%26token%3D{{df_token}}"
     return "url=" + url + "?token={{df_token}}"
 
 
 def move_token_to_query(text):
-    """Carries the key in the url instead of a token request header.
-
-    The catalogue sends it as an http-header, which the gateway cannot see: it weighs a
-    token query parameter or an Authorization bearer and nothing else.
-    """
+    """Flytter nøglen fra token-headeren ud i url'en, hvor gatewayen kan se den."""
     return _GATEWAY_URL.sub(_url_with_token, _HEADER_TOKEN.sub("", text))
 
 
 def apply_credentials(text, token, apikey):
-    # never let a user ride on a key baked into the catalogue: fold it back to the placeholder
+    # ingen skal køre på katalogets egen nøgle
     text = _LITERAL_APIKEY.sub(r"\1{{datafordeler_apikey}}", text)
     text = move_token_to_query(text)
     return text.replace("{{df_token}}", token).replace(
@@ -57,10 +53,9 @@ def cache_path(settings):
 
 
 def read_catalogue_text(settings, feedback=None):
-    """The raw catalogue, from cache while it is fresh, else from the network.
+    """Råt katalog fra cachen mens den er frisk, ellers fra nettet."""
 
-    Cached without credentials in it, so a pasted key never reaches the disk.
-    """
+    # cachen holdes uden nøgler, så intet hemmeligt rammer disken
     path = cache_path(settings)
     if os.path.exists(path) and time.time() - os.path.getmtime(path) < MAX_AGE_SECONDS:
         with open(path, encoding="utf-8") as handle:
@@ -90,14 +85,14 @@ def read_local_text(settings):
 
 
 class LoadTask(QgsTask):
-    """Fetches the catalogue and resolves key access off the main thread."""
+    """Henter katalog og nøgleadgang uden at blokere hovedtråden."""
 
     loaded = pyqtSignal()
 
     def __init__(self, settings):
         super(LoadTask, self).__init__("Loading the Dataforsyningen catalogue")
         self.settings = settings
-        # carries cancellation into the blocking requests, so a quit does not wait on them
+        # bærer afbrydelsen ind i de blokerende kald, så en afslutning ikke venter
         self.feedback = QgsFeedback()
         self.catalogue = None
         self.local_catalogue = None

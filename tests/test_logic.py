@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Runs against QGIS' python: PYTHONPATH=<qgis>/lib/python3.x/site-packages"""
+"""Kører mod qgis' python: PYTHONPATH=<qgis>/share/qgis/python"""
 
 import os
 import sys

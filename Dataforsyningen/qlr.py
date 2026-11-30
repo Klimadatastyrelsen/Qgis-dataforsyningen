@@ -4,14 +4,14 @@ from urllib.parse import parse_qs, urlparse
 
 from qgis.PyQt.QtXml import QDomDocument
 
-# wfs and vector tile sources carry the endpoint as a quoted provider key, not a query pair
+# wfs og vector tiles har adressen som citeret provider-nøgle, ikke et query-par
 _QUOTED_URL = re.compile(r"url='([^']+)'")
 
 
 def normalize_path(url):
-    """The path the gateway authorizes on: no host, query, template tail or outer slashes."""
+    """Stien gatewayen giver adgang på: uden vært, query, skabelonhale og skråstreger."""
     path = urlparse(url).path
-    # a tile template's {z}/{y}/{x} tail is not part of any granted path
+    # en tile-skabelons {z}/{y}/{x}-hale er ikke del af nogen adgang
     return path.split("{")[0].strip("/").lower()
 
 
@@ -23,12 +23,12 @@ def source_url(source):
 
 
 class Catalogue(object):
-    """A QGIS layer definition file read as groups of selectable layers."""
+    """En qgis-lagdefinition læst som grupper af valgbare lag."""
 
     def __init__(self, xml):
         self.doc = QDomDocument()
         result = self.doc.setContent(xml)
-        # pyqt answers (ok, message, line, column), and that tuple is always truthy
+        # pyqt svarer (ok, besked, linje, kolonne), og den tuple er altid sand
         if isinstance(result, tuple):
             ok, detail = result[0], result[1]
         else:

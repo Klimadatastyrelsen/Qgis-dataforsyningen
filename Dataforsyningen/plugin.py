@@ -40,7 +40,7 @@ class DataforsyningenPlugin(object):
     def tr(self, message):
         return QCoreApplication.translate("Dataforsyningen", message)
 
-    # lifecycle
+    # livscyklus
 
     def initGui(self):
         self.options_factory = OptionsPageFactory(self.settings)
@@ -124,7 +124,7 @@ class DataforsyningenPlugin(object):
         return text
 
     def visible_groups(self):
-        """The groups to offer, as (source, group) with unreachable layers dropped."""
+        """Grupperne der skal vises, uden lag nøglen ikke rækker til."""
         candidates = []
         if self.task.catalogue:
             candidates += [
@@ -181,7 +181,7 @@ class DataforsyningenPlugin(object):
         self.actions.append(action)
         return action
 
-    # messages
+    # beskeder
 
     def report(self):
         token = self.settings.value("dataforsyningen_token")

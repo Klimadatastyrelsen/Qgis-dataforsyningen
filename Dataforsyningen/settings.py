@@ -4,7 +4,7 @@ import os
 from qgis.core import QgsApplication, QgsSettings
 from qgis.PyQt.QtCore import QObject, pyqtSignal
 
-# the old plugin's key path, so an upgrade keeps credentials the user already pasted
+# det gamle plugins nøglesti, så en opdatering beholder indtastede nøgler
 PREFIX = "plugins/Dataforsyningen/"
 
 DEFAULTS = {
@@ -41,7 +41,7 @@ class Settings(QObject):
         self.updated.emit()
 
     def cache_dir(self):
-        # the profile, not the install dir: a packaged plugin directory can be read-only
+        # profilen, ikke installationsmappen: den kan være skrivebeskyttet
         path = os.path.join(
             QgsApplication.qgisSettingsDirPath(), "cache", "dataforsyningen"
         )
