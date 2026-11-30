@@ -1,10 +1,2 @@
-/.project
+__pycache__/
 *.pyc
-/.pydevproject
-/.settings/
-/Dataforsyningen.zip
-/dataforsyningen.zip
-.vscode/
-.idea/
-about-html/*
-Dataforsyningen/mysettings/df/*_dataforsyning_data.qlr
