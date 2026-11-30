@@ -1,0 +1,41 @@
+[general]
+name=Dataforsyningen
+qgisMinimumVersion=3.34
+qgisMaximumVersion=4.99
+description=Let adgang til data fra Dataforsyningen (Klimadatastyrelsen) i QGIS.
+    Easy access to webservices from Dataforsyningen (Danish Agency for Climate Data) in QGIS.
+version=1.0.0
+author=Danish Agency for Climate Data
+email=support@kds.dk
+
+about=See english version below.
+
+    Dette plugin gør det let at indlæse Dataforsyningens og Datafordelerens data i QGIS. Når pluginet er installeret, vises menuen Dataforsyningen, hvorfra du kan tilføje datasæt udstillet via webservices (WMS, WMTS, WFS, WCS og vector tiles). Du kan også indlæse data via søgefeltet i QGIS.
+
+    Pluginet kræver en nøgle fra Klimadatastyrelsens Brugerstyring og en API-nøgle fra Datafordeleren. Begge er gratis. Nøglen opretter du på https://auth.dataforsyningen.dk/manage/keys, og API-nøglen på https://portal.datafordeler.dk. Havde du et token i den gamle Brugerstyring, overtager du det på https://auth.dataforsyningen.dk/manage/legacy-keys. Begge nøgler indtastes under Indstillinger -> Indstillinger -> Dataforsyningen.
+
+    Menuen viser de offentlige tjenester og de skjulte tjenester, din nøgle rækker til.
+
+    In English:
+
+    This plugin makes it easy to add data from Dataforsyningen and Datafordeleren to QGIS. Once installed, a Dataforsyningen menu appears, offering datasets served as WMS, WMTS, WFS, WCS and vector tiles. The datasets can also be added from the QGIS locator bar.
+
+    The plugin needs a key from the Klimadatastyrelsen user management and an API-key from Datafordeleren, both free of charge. Create the key at https://auth.dataforsyningen.dk/manage/keys and the API-key at https://portal.datafordeler.dk. A token from the old user management is claimed at https://auth.dataforsyningen.dk/manage/legacy-keys. Enter both under Settings -> Options -> Dataforsyningen.
+
+    The menu shows the public services plus the hidden services your key reaches.
+
+    Contact: support@kds.dk
+
+changelog:
+    1.0.0: rewritten for KDS Auth keys. The menu is now built from the public service
+    list and what the key reaches, instead of the retired Brugerstyring
+    userpermissions endpoint. Credentials are no longer written to the catalogue cache.
+
+tags=Dataforsyningen, Klimadatastyrelsen, KDS, Datafordeleren, Danish, dansk, Danmark, Denmark, WMS, WMTS, WFS, WCS, Open Data, INSPIRE, Vector Tiles
+homepage=https://github.com/Klimadatastyrelsen/kds-qgis-plugin
+tracker=https://github.com/Klimadatastyrelsen/kds-qgis-plugin/issues
+repository=https://github.com/Klimadatastyrelsen/kds-qgis-plugin
+category=Dataforsyningen
+icon=images/icon.png
+experimental=False
+deprecated=False

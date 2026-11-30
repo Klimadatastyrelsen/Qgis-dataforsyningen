@@ -1,0 +1,122 @@
+# -*- coding: utf-8 -*-
+"""Runs against QGIS' python: PYTHONPATH=<qgis>/lib/python3.x/site-packages"""
+
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from Dataforsyningen.access import reaches  # noqa: E402
+from Dataforsyningen.catalogue import apply_credentials  # noqa: E402
+from Dataforsyningen.qlr import Catalogue, normalize_path, source_url  # noqa: E402
+
+WMS_SOURCE = (
+    "contextualWMSLegend=0&crs=EPSG:25832&dpiMode=7&format=image/png"
+    "&layers=Basis_kort&styles&url=https://api.dataforsyningen.dk/wms/forvaltning2"
+    "?token={{df_token}}"
+)
+WFS_SOURCE = (
+    "pagingEnabled='default' restrictToRequestBBOX='1' srsname='EPSG:25832' "
+    "typename='mat_v001:lodflade_current' "
+    "url='https://wfs.datafordeler.dk/MAT/MAT_WFS/1.0.0/WFS?version=2.0.0"
+    "&apikey={{datafordeler_apikey}}'"
+)
+TILE_SOURCE = (
+    "type=xyz&url=https://api.dataforsyningen.dk/rest/skaermkort_vector_tiles/v1.0"
+    "/EPSG:25832/EPSG:25832:{z}/{y}/{x}?token={{df_token}}"
+)
+
+CATALOGUE_XML = """<!DOCTYPE qgis-layer-definition>
+<qlr>
+  <layer-tree-group name="">
+    <layer-tree-group name="Baggrundskort">
+      <layer-tree-layer name="Forvaltning" id="a1" source="{wms}"/>
+      <layer-tree-layer name="Lodflade" id="b2" source="{wfs}"/>
+    </layer-tree-group>
+    <layer-tree-group name="Tom"/>
+  </layer-tree-group>
+  <maplayers>
+    <maplayer><id>a1</id><layername>Forvaltning</layername></maplayer>
+    <maplayer><id>b2</id><layername>Lodflade</layername></maplayer>
+  </maplayers>
+</qlr>
+""".format(wms=WMS_SOURCE.replace("&", "&amp;"), wfs=WFS_SOURCE.replace("&", "&amp;"))
+
+
+class TestPaths(unittest.TestCase):
+    def test_strips_host_query_and_case(self):
+        self.assertEqual(
+            normalize_path("https://api.dataforsyningen.dk/WMS/Forvaltning2?a=1"),
+            "wms/forvaltning2",
+        )
+
+    def test_stops_at_a_tile_template(self):
+        self.assertEqual(
+            normalize_path(source_url(TILE_SOURCE)),
+            "rest/skaermkort_vector_tiles/v1.0/epsg:25832/epsg:25832:",
+        )
+
+    def test_reads_a_query_pair_url(self):
+        self.assertEqual(
+            source_url(WMS_SOURCE),
+            "https://api.dataforsyningen.dk/wms/forvaltning2?token={{df_token}}",
+        )
+
+    def test_reads_a_quoted_provider_url(self):
+        self.assertTrue(
+            source_url(WFS_SOURCE).startswith("https://wfs.datafordeler.dk")
+        )
+
+
+class TestReaches(unittest.TestCase):
+    def test_exact_and_child_paths(self):
+        self.assertTrue(reaches("wms/example", ["wms/example"]))
+        self.assertTrue(reaches("wms/example/tile", ["wms/example"]))
+
+    def test_not_a_sibling_with_the_same_prefix(self):
+        self.assertFalse(reaches("wms/example2", ["wms/example"]))
+
+
+class TestCredentials(unittest.TestCase):
+    def test_substitutes_both_placeholders(self):
+        text = apply_credentials("{{df_token}} and {{datafordeler_apikey}}", "K", "A")
+        self.assertEqual(text, "K and A")
+
+    def test_rewrites_a_key_baked_into_the_catalogue(self):
+        baked = "url=https://wfs.datafordeler.dk/MAT?apikey=" + "x" * 97
+        self.assertEqual(
+            apply_credentials(baked, "K", "A"),
+            "url=https://wfs.datafordeler.dk/MAT?apikey=A",
+        )
+
+
+class TestCatalogue(unittest.TestCase):
+    def setUp(self):
+        self.catalogue = Catalogue(CATALOGUE_XML)
+
+    def test_rejects_invalid_xml(self):
+        with self.assertRaises(ValueError):
+            Catalogue("<qlr>")
+
+    def test_reads_named_groups_with_layers(self):
+        groups = self.catalogue.groups()
+        self.assertEqual([group["name"] for group in groups], ["Baggrundskort"])
+        self.assertEqual(
+            [layer["name"] for layer in groups[0]["layers"]],
+            ["Forvaltning", "Lodflade"],
+        )
+
+    def test_keeps_host_and_path_per_layer(self):
+        layers = self.catalogue.groups()[0]["layers"]
+        self.assertEqual(layers[0]["host"], "api.dataforsyningen.dk")
+        self.assertEqual(layers[0]["path"], "wms/forvaltning2")
+        self.assertEqual(layers[1]["host"], "wfs.datafordeler.dk")
+
+    def test_finds_a_maplayer_by_id(self):
+        self.assertIsNotNone(self.catalogue.maplayer_node("b2"))
+        self.assertIsNone(self.catalogue.maplayer_node("nope"))
+
+
+if __name__ == "__main__":
+    unittest.main()
