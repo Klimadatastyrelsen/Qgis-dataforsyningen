@@ -1,12 +1,12 @@
 # Dataforsyningen - QGIS plugin
 
 Adds a **Dataforsyningen** menu to QGIS with the webservices from Dataforsyningen and
-Datafordeleren. Replaces the plugin in
-[Qgis-dataforsyningen](https://github.com/Klimadatastyrelsen/Qgis-dataforsyningen),
-which was built against the retired Brugerstyring and stops working under KDS Auth.
+Datafordeleren.
 
-The plugin folder, menu, settings page and setting keys are unchanged, so an existing
-install upgrades in place and keeps the credentials the user already pasted.
+Version 1.0.0 is a rewrite. Everything before it was built against the retired
+Brugerstyring and stops working under KDS Auth; that code is still in this repository's
+history. The plugin folder, menu, settings page and setting keys are unchanged, so an
+existing install upgrades in place and keeps the credentials the user already pasted.
 
 ## What changed
 

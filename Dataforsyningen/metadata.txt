@@ -33,9 +33,9 @@ changelog:
     userpermissions endpoint. Credentials are no longer written to the catalogue cache.
 
 tags=Dataforsyningen, Klimadatastyrelsen, KDS, Datafordeleren, Danish, dansk, Danmark, Denmark, WMS, WMTS, WFS, WCS, Open Data, INSPIRE, Vector Tiles
-homepage=https://github.com/Klimadatastyrelsen/kds-qgis-plugin
-tracker=https://github.com/Klimadatastyrelsen/kds-qgis-plugin/issues
-repository=https://github.com/Klimadatastyrelsen/kds-qgis-plugin
+homepage=https://github.com/Klimadatastyrelsen/Qgis-dataforsyningen
+tracker=https://github.com/Klimadatastyrelsen/Qgis-dataforsyningen/issues
+repository=https://github.com/Klimadatastyrelsen/Qgis-dataforsyningen
 category=Dataforsyningen
 icon=images/icon.png
 experimental=False
