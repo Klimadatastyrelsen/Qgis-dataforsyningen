@@ -74,6 +74,16 @@ from the old Brugerstyring is claimed at
 A personal key lasts at most 14 days and reaches only the public services. For a longer
 life or for hidden products, create the key in an organisation.
 
+## Danish strings
+
+The UI is English in the source and Danish through `i18n/da.qm`, which is what users see:
+the plugin falls back to `da` when QGIS has no locale set. After changing a `tr()` string,
+rebuild it:
+
+```sh
+lrelease Dataforsyningen/i18n/da.ts -qm Dataforsyningen/i18n/da.qm
+```
+
 ## Tests
 
 The tests need the QGIS python bindings on `PYTHONPATH`:
