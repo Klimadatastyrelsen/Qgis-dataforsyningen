@@ -100,8 +100,8 @@ class LoadTask(QgsTask):
                 self.settings.value("gateway_url"),
                 self.settings.value("auth_url"),
                 token,
-            ).resolve(self.gateway_paths())
-        return True
+            ).resolve(self.gateway_paths(), self.isCanceled)
+        return not self.isCanceled()
 
     def gateway_paths(self):
         host = urlparse(self.settings.value("gateway_url")).netloc.lower()
@@ -113,4 +113,5 @@ class LoadTask(QgsTask):
         }
 
     def finished(self, result):
-        self.loaded.emit()
+        if result:
+            self.loaded.emit()

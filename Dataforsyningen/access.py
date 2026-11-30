@@ -72,14 +72,17 @@ class Gateway(object):
         status, _ = http_get(url)
         return status
 
-    def resolve(self, paths):
+    def resolve(self, paths, canceled=None):
         access = Access()
+        is_canceled = canceled or (lambda: False)
         public = self.public_paths()
         ordered = sorted(paths)
 
         if public is None:
             # nothing to lean on, so every path has to be asked of the gateway itself
             for path in ordered:
+                if is_canceled():
+                    break
                 self._probe_into(access, path)
             return access
 
@@ -93,6 +96,8 @@ class Gateway(object):
         access.reachable.update(open_paths)
 
         for path in hidden:
+            if is_canceled():
+                break
             self._probe_into(access, path)
         return access
 
