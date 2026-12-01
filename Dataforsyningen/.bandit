@@ -1,0 +1,3 @@
+[bandit]
+# b105 læser nøglenavnet, ikke værdien, og default er en tom streng
+skips = B105
