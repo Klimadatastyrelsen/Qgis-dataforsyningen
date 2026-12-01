@@ -8,7 +8,7 @@ from qgis.PyQt.QtCore import QObject, pyqtSignal
 PREFIX = "plugins/Dataforsyningen/"
 
 DEFAULTS = {
-    "dataforsyningen_token": "",
+    "dataforsyningen_token": "",  # nosec B105: b105 reagerer på nøglenavnet, værdien er tom
     "datafordeler_apikey": "",
     "use_custom_file": False,
     "custom_qlr_file": "",
