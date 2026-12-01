@@ -4,7 +4,7 @@ qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
 description=Let adgang til data fra Dataforsyningen (Klimadatastyrelsen) i QGIS.
     Easy access to webservices from Dataforsyningen (Danish Agency for Climate Data) in QGIS.
-version=1.0.0
+version=1.0.1
 author=Danish Agency for Climate Data
 email=support@kds.dk
 
@@ -27,6 +27,7 @@ about=See english version below.
     Contact: support@kds.dk
 
 changelog:
+    1.0.1: pass the repository security scan without bundled scanner config files
     1.0.0: rewritten for KDS Auth keys. The key now travels as a query parameter
     rather than a request header, which the gateway cannot read, and the menu shows
     the services the key actually reaches instead of asking the retired Brugerstyring
