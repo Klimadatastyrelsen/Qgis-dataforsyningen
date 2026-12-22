@@ -1,15 +1,12 @@
 ---
-title: ADR - QGIS Plugin Authentication Architecture (Query Token vs OAuth2 / Header Auth)
+title: >-
+  ADR - QGIS Plugin Authentication (Query Token vs OAuth2 / Header Auth)
 subject: >-
-  Architecture decision record documenting why Dataforsyningen QGIS plugin
-  v1.0.1 uses ?token= query parameters instead of OAuth2 Bearer tokens,
-  verified against QGIS 3.34-3.44 capabilities and KDS Auth constraints.
+  Why Dataforsyningen QGIS plugin v1.0.1 uses ?token= query parameters instead of OAuth2 Bearer tokens, verified against QGIS 3.34-3.44 and KDS Auth.
 type: adr
 status: accepted
 created: 2026-12-03T15:02:00+01:00
-edited: 2026-12-04T15:48:00+01:00
-ai-agent:
-  - Antigravity
+edited: 2026-12-22T16:36:00+01:00
 language: en
 keywords:
   - adr
@@ -18,117 +15,102 @@ keywords:
   - oauth2
   - kds-auth
   - dataforsyningen
+nuvak:
+  ai-agent:
+    - Antigravity
+  agent-skills: [nuvak-pro:nv-respr, nuvak-pro:nv-frontmatter, nuvak-pro:nv-lix]
+  agent-instructions: >-
+    Keep STE nv-respr style (no bold/italics/em-dashes, one line per bullet, <= 80 chars per item, LIX ~30). Refresh nuvak.readability on body edits.
+  readability:
+    measured: 2026-12-22T16:35:33+01:00
+    scope: body
+    lix: 29
+    lix-band: easy
+    flesch: 53.7
+    flesch-band: fairly difficult
+    words: 566
+    periods: 115
+    long-words: 136
 ---
 
-# ADR: QGIS Plugin Authentication (`?token=` vs OAuth2 / Header Auth)
+# ADR: QGIS Plugin Authentication (`?token=` vs OAuth2)
 
 ## Intro
 
 1. Verdict:
-   - Management decided that OAuth2 / Bearer token authentication will not be
-     implemented for the Dataforsyningen QGIS plugin in the foreseeable future.
-   - The plugin (`v1.0.1`) continues to authenticate via KDS Auth API keys in
-     the `?token=` query parameter.
+   - Management chose not to build OAuth2 or Bearer auth for the QGIS plugin.
+   - Plugin `v1.0.1` keeps KDS Auth API keys in the `?token=` query parameter.
 2. Scope:
-   - Documents the gateway constraints, verified QGIS `3.34`-`3.44` auth
-     limitations, accepted security trade-offs, and mitigations.
-   - Extends `README.md`, which covers gateway mechanics but not the management
-     decision or QGIS OAuth2/security trade-offs.
+   - Records gateway rules, QGIS `3.34`-`3.44` limits, risks, and mitigations.
+   - Extends `README.md`, which covers gateway mechanics but not this decision.
 
-## 1. Context (Already in `README.md`)
+## 1. Context
 
 1. KDS Auth gateway contract (`api.dataforsyningen.dk`):
-   - `Authorization: Bearer` is reserved strictly for signed JWT access tokens
-     and never falls back to API-key introspection (`README.md`).
-   - The old `token` HTTP header (`http-header:token={{df_token}}`) is no longer
-     read by the new gateway, so `v1.0.1` rewrites gateway URLs to `?token=`.
-   - KDS Auth has no desktop-callable key-permissions endpoint (`POST
-     /api/keys/introspect` requires confidential client credentials), so
-     `access.py:Gateway.resolve` probes each gateway path in the catalogue at
-     startup (`401` = rejected key, `403` = no access to path).
-2. What `README.md` does not yet document:
-   - Management's formal decision not to pursue OAuth2 / Bearer tokens after
-     multi-month evaluation.
-   - QGIS's concrete provider limitations for OAuth2 and custom HTTP headers.
-   - The resulting plaintext `?token=` exposure across QGIS UI/files and how it
-     is mitigated.
+   - `Authorization: Bearer` accepts signed JWTs only, never API keys.
+   - The new gateway ignores `http-header:token={{df_token}}`.
+   - Plugin `v1.0.1` therefore rewrites gateway URLs to `?token=`.
+   - `POST /api/keys/introspect` needs confidential client credentials.
+   - `access.py:Gateway.resolve` probes each path (`401` bad key, `403` denied).
+2. Gaps not in `README.md`:
+   - Management's formal decision against OAuth2 after multi-month review.
+   - Verified QGIS provider limits for OAuth2 and custom HTTP headers.
+   - Plaintext `?token=` exposure surfaces and current mitigations.
 
-## 2. Verification of QGIS Auth Limitations (QGIS `3.34`-`3.44`)
+## 2. QGIS Auth Limits (QGIS `3.34`-`3.44`)
 
-Fact-checked against current QGIS documentation and issue tracker (`2026-12-03`):
+Verified against QGIS docs and issue tracker (`2026-12-03`):
 
-1. Where the concern is confirmed (blocks a full OAuth2 rollout):
+1. Blockers for full OAuth2 rollout:
    - Vector Tiles (`xyzvectortiles`, e.g. `skaermkort_vector_tiles`):
-     - QGIS's native `OAuth2` auth method targets `ows`, `wms`, `wfs`, and `wcs`
-       providers only, not Vector Tiles or XYZ tile layers out of the box.
-   - Header propagation bugs across sub-requests:
-     - Documented QGIS bugs exist where `API Header` (`authcfg`) or custom
-       headers succeed on `GetCapabilities` but fail to propagate to subsequent
-       `GetMap`, `GetFeatureInfo`, or tile requests (especially for Vector Tiles
-       or when capabilities XML URLs differ in scheme/host).
+     - Native QGIS `OAuth2` targets `ows`, `wms`, `wfs`, and `wcs` only.
+     - It does not cover Vector Tiles or XYZ tile layers out of the box.
+   - Header propagation bugs:
+     - `API Header` (`authcfg`) can work on `GetCapabilities` yet fail later.
+     - Sub-requests (`GetMap`, `GetFeatureInfo`, tiles) can drop the header.
    - No native `API Query` `authcfg` method:
-     - QGIS lacks a built-in `authcfg` method for query-string parameters, so
-       `?token=` cannot be abstracted into `qgis-auth.db` without gateway header
-       support.
-   - Headless / mobile / PyQGIS friction:
-     - Interactive OAuth2 redirects break headless QGIS Server and mobile QField
-       sync without manual auth-DB export, and PyQGIS restricts programmatic
-       OAuth2 setup.
-2. Nuance (what QGIS does support):
-   - Standard WMS, WFS, and WCS providers do support `OAuth2`
-     (`QgsAuthOAuth2Method`) and `API Header` (`authcfg`) in QGIS `3.34+` when
-     backed by a header-accepting gateway.
-   - However, because Dataforsyningen's catalogue combines WMS and
-     `xyzvectortiles` (and Datafordeleren WFS/WCS), OAuth2 cannot be rolled out
-     uniformly across all plugin layer types without workarounds or local
-     proxies.
+     - `?token=` cannot live in `qgis-auth.db` without gateway header support.
+   - Headless, mobile, and PyQGIS friction:
+     - Interactive OAuth2 breaks QGIS Server and QField without DB export.
+     - PyQGIS also limits programmatic OAuth2 setup.
+2. What QGIS does support:
+   - Standard WMS, WFS, and WCS support `OAuth2` and `API Header` in `3.34+`.
+   - Dataforsyningen mixes WMS, `xyzvectortiles`, and Datafordeleren WFS/WCS.
+   - Uniform OAuth2 rollout therefore fails without workarounds or proxies.
 
 ## 3. Decision
 
-1. Keep API-key authentication via `?token=` in `Dataforsyningen` plugin
-   `v1.0.1` for the foreseeable future.
-2. Do not implement OAuth2 / Bearer token auth in the plugin or gateway.
+1. Keep API-key auth via `?token=` in `Dataforsyningen` plugin `v1.0.1`.
+2. Do not build OAuth2 or Bearer auth in the plugin or gateway for now.
 
 ## 4. Accepted Trade-Offs and Mitigations
 
-Because `?token=` is embedded in every gateway layer's datasource URI (with
-`authcfg` empty), the plaintext key is visible in:
+Because `?token=` sits in each layer URI (`authcfg` empty), keys appear in:
 
-- QGIS `Logmeddelelser -> Netværk` on every expected `403` startup probe.
-- QGIS UI dialogs showing datasource URIs (`Håndtér Utilgængelige Lag`,
-  `Repair Data Source`, layer properties).
-- Saved `.qgs` / `.qgz` project files on disk (risk if shared with colleagues or
-  committed to Git).
-- Corporate forward proxies and web server access logs (OWASP / RFC 6750 §2.3).
-- Observed so far; any other QGIS dialog, export, or diagnostic panel that
-  renders a layer's datasource URI may also expose `?token=`.
+- QGIS `Logmeddelelser -> Netværk` on expected `403` startup probes.
+- QGIS URI dialogs (`Håndtér Utilgængelige Lag`, `Repair Data Source`).
+- Saved `.qgs` / `.qgz` files on disk (risk if shared or pushed to Git).
+- Forward proxies and web access logs (OWASP / RFC 6750 s2.3).
+- Any other QGIS dialog or export that prints a layer datasource URI.
 
 Mitigations:
 
-1. Bounded key lifetimes and scoped access (already active in KDS Brugerstyring):
-   - Personal keys expire after at most `14` days (public services only) and
-     organisation keys after at most `2` years; an improvement over the old
-     Brugerstyring where tokens never expired.
-   - Risk is further bounded because these map services are not deeply secret
-     data, and keys can be revoked/rotated at
-     `https://auth.dataforsyningen.dk/manage/keys`.
-2. Zero plaintext user keys in plugin catalogue cache and Print Layout exports:
-   - `<QGIS-profil>/cache/dataforsyningen/catalogue-*.qlr` stores placeholders
-     only (`{{df_token}}`, `{{datafordeler_apikey}}`) for user keys.
-   - Print Layout exports from QGIS `3.44.16` (GeoPDF, `300 DPI` PNG, SVG)
-     contain zero `token=`/`apikey=` leaks (`2026-12-04`).
-3. Silence startup `403` probe logs (optional plugin improvement):
-   - Replace `QgsBlockingNetworkRequest` in `Dataforsyningen/access.py` probes
-     with a standalone `QNetworkAccessManager` (`http_probe`, respecting QGIS
-     proxy) so expected `403`s do not log `?token=` in QGIS `Netværk` logs.
-4. User documentation note (optional):
-   - Remind users on `docs.dataforsyningen.dk/qgis-plugin` not to share `.qgs` /
-     `.qgz` files containing personal keys (or to rotate keys if exposed in
-     screenshots/logs).
+1. Bounded key lifetimes (active in KDS Brugerstyring):
+   - Personal keys expire in `14` days max (public services only).
+   - Organisation keys expire in `2` years max (older tokens never expired).
+   - Non-secret map data; rotate keys at `auth.dataforsyningen.dk/manage/keys`.
+2. Zero plaintext user keys in plugin cache and Print Layout exports:
+   - `cache/dataforsyningen/catalogue-*.qlr` keeps placeholders only.
+   - Placeholders are `{{df_token}}` and `{{datafordeler_apikey}}`.
+   - QGIS `3.44.16` exports (GeoPDF, `300 DPI` PNG, SVG) leak zero keys.
+3. Optional plugin fix for `403` probe logs:
+   - Replace `QgsBlockingNetworkRequest` in `Dataforsyningen/access.py`.
+   - Use standalone `QNetworkAccessManager` (`http_probe`, QGIS proxy).
+   - Expected `403` probes then stop logging `?token=` in `Netværk` logs.
+4. Optional user docs note (`docs.dataforsyningen.dk/qgis-plugin`):
+   - Warn users not to share `.qgs` / `.qgz` files with personal keys.
+   - Remind them to rotate keys if exposed in screenshots or logs.
 
 ## 5. Future Upstream QGIS Option
 
-Full OAuth2/header support in QGIS is technically feasible later via an upstream
-C++ PR (or sponsoring a core dev) wiring `authcfg` /
-`QgsAuthManager::updateNetworkRequest` into `QgsVectorTileDataProvider` and
-sub-requests, once paired with gateway header support and shipped in a QGIS LTR.
+Full OAuth2 or header auth is feasible later via an upstream QGIS C++ PR. That PR would wire `authcfg` (`QgsAuthManager::updateNetworkRequest`) into `QgsVectorTileDataProvider` and sub-requests, paired with gateway header support in a future QGIS LTR.
